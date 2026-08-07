@@ -1,0 +1,534 @@
+\documentclass{article}
+
+\usepackage{iclr2027_conference,times}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype,url,xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\wtO}{\widetilde O}
+
+\title{Unknown Partitions in Three Rounds}
+\author{\textbf{Pahan Dewasurendra} \\ Johns Hopkins University}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An unknown partition of $n$ items can be recovered through pair queries that
+ask whether two items share a part. When the number $k$ of parts is known,
+the two-round benchmark is order $n^{4/3}k^{2/3}$ queries in the nontrivial
+parameter regimes. When $k$ is
+unknown, a recent lower bound proves that three rounds can require the same
+output-sensitive scale, while the best upper bound uses
+$O(n^{4/3}k)$ queries. Closing the factor-$k^{1/3}$ gap was left open. We
+give a randomized three-round algorithm that does not know $k$ and always
+recovers the exact partition. With high probability, it uses
+$\widetilde O(n^{4/3}k^{2/3})$ pair queries. The first round does not estimate
+$k$, which is impossible at this budget for some unbalanced partitions.
+Instead, multiscale star probes build a one-sided sketch of the cluster-size
+histogram. The sketch simultaneously certifies, for every candidate block
+count $\ell$, the number $D(\ell)=\sum_i\min\{s_i,\ell\}$ of local pieces
+that can remain after learning within $\ell$ blocks. Its additive error is
+only $\widetilde O(n^{2/3})$, independent of the unknown size profile. The
+algorithm chooses the block count minimizing the certified cost, learns all
+blocks in round two, and merges their representatives in round three. An
+oracle comparison at $\ell=(n/k)^{2/3}$ proves the output-sensitive bound.
+This matches the recent randomized lower bound up to logarithmic factors in
+the parameter regime where that lower bound is established, and shows that
+one additional sketching round removes the need to know the number
+of clusters.
+\end{abstract}
+
+\section{Introduction}
+
+Pairwise same-cluster queries are a basic abstraction for active clustering,
+entity resolution, and crowdsourcing. A hidden partition $\cP$ divides an
+$n$-item universe into unknown parts. A query on $(x,y)$ returns YES exactly
+when $x$ and $y$ lie in the same part. Fully adaptive recovery takes
+$\Theta(nk)$ queries when the partition has $k$ parts, while every
+nonadaptive algorithm can require $\Theta(n^2)$ queries even for constant
+$k$ \citep{reyzin2007learning,liu2022tight}. The number of adaptive rounds
+therefore governs a sharp parallelism versus information tradeoff.
+
+For known $k$, \citet{black2025learning} characterized the deterministic
+$r$-round complexity. At two rounds their recursion uses
+$\Theta(n^{4/3}k^{2/3})$ queries. It partitions the universe into
+$\ell=(n/k)^{2/3}$ blocks, learns each induced partition in parallel, and
+then queries one representative per local part. The choice of $\ell$ appears
+to require $k$.
+
+The unknown-$k$ setting was recently separated from the known-$k$ setting by
+\citet{chakrabarty2026randomized}. They gave a four-round randomized algorithm
+using $\widetilde O(nk)$ queries, proved that three rounds cannot in general
+retain this near-optimal query count, and established an
+$\Omega(n^{4/3}k^{2/3})$ output-sensitive lower bound. Their deterministic
+three-round upper bound is $O(n^{4/3}k)$. They explicitly left closing the
+factor-$k^{1/3}$ gap as an open question.
+
+A first attempt would estimate $k$ and then run the known-$k$ two-round
+algorithm. This route cannot work. An unbalanced partition may hide many
+small parts beside one large part, and nonadaptive estimation of $k$ can
+require more queries than the desired first-round budget
+\citep{chakrabarty2026randomized}. A global collision estimate fails for the
+same reason. One giant part can dominate collision probability while a large
+medium-size tail determines the number of local pieces.
+
+We bypass support-size estimation. For dyadic size scales $s$, our first
+round samples vertices and probes each sampled vertex with a random star.
+This gives a coarse upper histogram $w_s$ for the number of parts of size
+about $s$. Small populations need not be estimated accurately. Their total
+effect on every later block count is bounded by a summable uncertainty
+budget of order $n^{2/3}/s^2$.
+
+If the true part sizes are $s_1,\ldots,s_k$, define
+\begin{equation}
+ D(\ell)=\sum_{i=1}^k\min\{s_i,\ell\}.                 \label{eq:occupancy}
+\end{equation}
+After the universe is split into $\ell$ blocks and each block is learned, a
+part of size $s_i$ creates at most $\min\{s_i,\ell\}$ local pieces. Thus
+$D(\ell)$ deterministically bounds the representative count. The histogram
+constructs a simultaneous certificate $U(\ell)$ satisfying
+\begin{equation}
+ D(\ell)\leq U(\ell)\leq C D(\ell)+C n^{2/3}          \label{eq:sandwich}
+\end{equation}
+for every dyadic $\ell$, with high probability. The algorithm chooses
+\begin{equation}
+ \widehat\ell\in\arg\min_{\ell}
+ \left\{\frac{n^2}{\ell}+U(\ell)^2\right\}.           \label{eq:selection}
+\end{equation}
+The two terms pay for within-block queries and the representative clique.
+For analysis only, compare with $\ell_*=(n/k)^{2/3}$. Then
+$n^2/\ell_*=n^{4/3}k^{2/3}$ and
+$D(\ell_*)\leq k\ell_*=n^{2/3}k^{1/3}$. The additive
+$n^{2/3}$ sketch error fits beneath this second scale for every $k\geq1$.
+
+Our contributions are:
+\begin{itemize}
+  \item We give the first three-round randomized algorithm for unknown-$k$
+  partition learning with $\widetilde O(n^{4/3}k^{2/3})$ pair queries. It is
+  always correct, and its output-sensitive query bound holds with high
+  probability.
+  \item We introduce a simultaneous occupancy sketch. It estimates neither
+  the number of parts nor every histogram bin multiplicatively, but it
+  certifies all block-and-merge costs with additive $O(n^{2/3})$ error.
+  \item Combined with the lower bound of
+  \citet{chakrabarty2026randomized}, our result closes their stated
+  three-round unknown-$k$ upper-bound gap up to logarithmic factors.
+\end{itemize}
+
+Table \ref{tab:landscape} places the result in the constant-round landscape.
+The three-round unknown-$k$ row is the only polynomial gap left by the direct
+predecessor.
+\begin{table}[h]
+\centering
+\caption{PAIR-query bounds up to logarithmic factors. The lower bound in the
+unknown-$k$ three-round row holds in the parameter regime established by
+\citet{chakrabarty2026randomized}.}
+\label{tab:landscape}
+\small
+\begin{tabular}{lccc}
+\toprule
+Knowledge & Rounds & Query bound & Source\\
+\midrule
+known $k$ & 2 & $\Theta(n^{4/3}k^{2/3})$ & \citet{black2025learning,chakrabarty2026randomized}\\
+known $k$ & 3 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+unknown $k$ & 3 & $\Omega(n^{4/3}k^{2/3})$, $O(n^{4/3}k)$ & prior bounds\\
+unknown $k$ & 3 & $\widetilde O(n^{4/3}k^{2/3})$ & this work\\
+unknown $k$ & 4 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Model and the block-and-merge objective}
+
+Let $V$ be a known universe of size $n\geq2$. The hidden partition
+$\cP=\{P_1,\ldots,P_k\}$ has unknown $k$ and sizes $s_i=|P_i|$. A PAIR query
+returns $\mathbf 1\{x,y\in P_i\text{ for some }i\}$. Queries within one round
+are fixed before answers from that round are observed. The algorithm knows
+$n$ but no bound on $k$ beyond $k\leq n$.
+
+Our guarantee is Las Vegas in correctness. For every realization of its
+random queries, the algorithm returns the exact partition. Randomness only
+controls how many queries are selected in later rounds.
+
+Suppose an integer $\ell$ has been selected. Split $V$ into $\ell$ blocks of
+size at most $\lceil n/\ell\rceil$ and query every pair inside each block.
+This uses at most
+\begin{equation}
+ Q_{\rm block}(\ell)\leq \frac{n^2}{2\ell}+n.         \label{eq:blockcost}
+\end{equation}
+The answers reveal the restriction of $\cP$ to every block. Part $P_i$
+intersects at most $\min\{s_i,\ell\}$ blocks, so the number $R(\ell)$ of
+local parts obeys $R(\ell)\leq D(\ell)$. Querying every pair among one
+representative per local part identifies which local parts merge. This costs
+at most $D(\ell)^2/2$ queries and exactly recovers $\cP$.
+
+If $k$ were known, choosing $\ell\asymp(n/k)^{2/3}$ would suffice because
+$D(\ell)\leq k\ell$. Our task is to select an equally good $\ell$ after one
+nonadaptive round without learning $k$.
+
+\section{A simultaneous sketch of all block counts}
+
+Let $L=\lceil c\log n\rceil$ for a sufficiently large universal constant
+$c$. Let $\cS=\{1,2,4,\ldots,2^{\lceil\log_2 n\rceil}\}$. Endpoint effects
+at the final scale are absorbed into constants.
+
+For each $s\in\cS$, independently sample
+\begin{equation}
+ r_s=\min\{n,\lceil n^{1/3}sL\rceil\}                 \label{eq:rs}
+\end{equation}
+vertices without replacement. For every sampled $x$, choose
+\begin{equation}
+ m_s=\min\{n-1,\lceil (n/s)L\rceil\}                 \label{eq:ms}
+\end{equation}
+distinct vertices from $V\setminus\{x\}$ and query the resulting star. If
+$Z_{x,s}$ answers are YES, set
+\[
+ \widehat d_{x,s}=1+\frac{n-1}{m_s}Z_{x,s}.
+\]
+Call $x$ accepted at scale $s$ when
+$\widehat d_{x,s}\in[s/2,4s]$, and let $N_s$ be the number accepted.
+
+Define
+\begin{equation}
+ w_s=
+ \begin{cases}
+ C_0\left(\dfrac{nN_s}{r_ss}+\dfrac{n\log n}{r_ss}\right),&r_s<n,\\[6pt]
+ C_0\dfrac{N_s}{s},&r_s=n,
+ \end{cases}                                           \label{eq:ws}
+\end{equation}
+where $C_0$ is a sufficiently large constant. Finally set
+\begin{equation}
+ U(\ell)=C_1\sum_{s\in\cS}w_s\min\{s,\ell\}.         \label{eq:U}
+\end{equation}
+
+The first-round query count is small. At every scale,
+$r_sm_s=O(n^{4/3}\log^2 n)$. This remains true when either minimum in
+\eqref{eq:rs} or \eqref{eq:ms} is active. There are $O(\log n)$ scales.
+
+The key fact is that the histogram is accurate in the weighted norm needed
+by every block count.
+
+\begin{lemma}[Simultaneous occupancy sandwich]\label{lem:histogram}
+With probability at least $1-n^{-3}$, simultaneously for every dyadic
+$\ell\in[1,n]$,
+\[
+ D(\ell)\leq U(\ell)\leq C_2D(\ell)+C_3n^{2/3}.
+\]
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+Let $c_s$ be the number of true parts with size in $[s,2s)$. On uncapped
+scales, a sampled vertex from such a part has expected YES count of order
+$L$. On capped small scales its part size is observed exactly. Hypergeometric
+Chernoff bounds imply that it is accepted at scale $s$ with probability
+$1-n^{-\Omega(c)}$. Conversely, every accepted vertex belongs to a part of
+size in $[s/8,8s]$, except on the same negligible event.
+
+Sampling concentration then gives, simultaneously over scales,
+\begin{equation}
+ c_s\leq w_s\leq
+ C\sum_{u:\,u\in[s/8,8s]}c_u+A_s,                    \label{eq:binbound}
+\end{equation}
+where the sum denotes the constant number of dyadic bins in that interval,
+$A_s=O(n^{2/3}/s^2)$ when $r_s<n$, and $A_s=0$ otherwise.
+Every true bin appears in only constantly many expanded intervals. Also,
+$\min\{s,\ell\}$ changes by only a constant factor when $s$ is changed by a
+constant factor. It remains to sum the additive errors:
+\begin{align*}
+ \sum_{s\in\cS}A_s\min\{s,\ell\}
+ &\leq Cn^{2/3}\left(
+ \sum_{s\leq\ell}\frac1s+
+ \sum_{s>\ell}\frac{\ell}{s^2}\right)\\
+ &\leq C'n^{2/3}.
+\end{align*}
+Both sums are geometric because the scales are dyadic. This proves the two
+sides of \eqref{eq:sandwich}. Appendix \ref{app:histogram} gives the full
+concentration argument.
+\end{proof}
+
+The lemma's precision is deliberately nonuniform. A bin containing fewer
+than about $n^{2/3}/s^2$ parts may be statistically invisible. Yet its
+contribution after weighting by $\min\{s,\ell\}$ is summable over all scales.
+This is why estimating the occupancy functional is possible even when
+estimating $k=\sum_sc_s$ is not.
+
+\section{Three-round recovery without knowing $k$}
+
+The complete algorithm is as follows.
+\begin{enumerate}
+  \item In round one, run all multiscale star probes and construct
+  $U(\ell)$ for every dyadic $\ell$.
+  \item Select $\widehat\ell$ by \eqref{eq:selection}. In round two, split
+  $V$ into $\widehat\ell$ blocks and query every within-block pair.
+  \item In round three, choose one representative from every local part
+  learned in round two and query every pair of representatives. Merge local
+  parts according to the answers.
+\end{enumerate}
+
+\begin{theorem}[Unknown partitions in three rounds]\label{thm:main}
+There is a randomized three-round algorithm that, without knowing $k$,
+exactly recovers every partition of $n$ items into $k$ parts. It is always
+correct. With probability at least $1-n^{-3}$, its number of PAIR queries is
+\[
+ O\!\left(n^{4/3}\log^3 n+n^{4/3}k^{2/3}\right)
+ =\wtO\!\left(n^{4/3}k^{2/3}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Correctness does not use the sketch event. Round two learns every local
+restriction exactly. Round three compares a representative of every pair of
+local parts, so it recovers all and only the true merges.
+
+Now condition on Lemma \ref{lem:histogram}. Round one uses
+$O(n^{4/3}\log^3 n)$ queries. Rounds two and three use at most
+\[
+ C\left(\frac{n^2}{\widehat\ell}+D(\widehat\ell)^2+n\right)
+ \leq C\left(\frac{n^2}{\widehat\ell}+U(\widehat\ell)^2+n\right).
+\]
+
+Let $\ell_*$ be a dyadic integer within a factor two of $(n/k)^{2/3}$.
+Since $D(\ell)\leq k\ell$,
+\[
+ \frac{n^2}{\ell_*}=O(n^{4/3}k^{2/3}),\qquad
+ D(\ell_*)=O(n^{2/3}k^{1/3}).
+\]
+Lemma \ref{lem:histogram} and $k\geq1$ give
+$U(\ell_*)=O(n^{2/3}k^{1/3})$. The minimizing definition of
+$\widehat\ell$ therefore bounds its objective by
+$O(n^{4/3}k^{2/3})$. Adding round one proves the result.
+\end{proof}
+
+\begin{corollary}[Three-round gap closed]
+The unknown-$k$ three-round upper bound matches the
+$\Omega(n^{4/3}k^{2/3})$ randomized lower-bound scale of
+\citet{chakrabarty2026randomized}, up to logarithmic factors in the regime of
+their lower bound.
+\end{corollary}
+
+\section{Why estimating the number of parts is unnecessary}
+
+The distinction between $k$ and $D(\ell)$ is essential. Consider one giant
+part and many medium parts of small total mass. The giant part dominates
+uniform collision probability, while the medium parts can dominate the
+representative count at a fine block scale. A collision-effective support
+can therefore be polynomially smaller than the true support relevant to
+round three.
+
+Constant-factor estimation of $k$ is also information-theoretically too
+strong. \citet{chakrabarty2026randomized} construct pairs of unbalanced
+partition distributions with widely different numbers of parts that a
+small nonadaptive query set cannot distinguish. Our histogram allows exactly
+the ambiguity that this lower bound forces. If a bin is too rare to estimate,
+its uncertainty $A_s$ is retained in $U$. The weighted sum of all such
+uncertainties is only $O(n^{2/3})$, which the block-and-merge objective can
+absorb even when $k=1$.
+
+This gives a general design lesson. An unknown output parameter need not be
+estimated if later computation depends only on a family of lower-dimensional
+cost functionals. A simultaneous one-sided sketch of those functionals can
+be both statistically cheaper and algorithmically sufficient.
+
+\section{Related work}
+
+Same-cluster queries have been studied in active clustering, noisy
+clustering, and entity resolution
+\citep{ashtiani2016clustering,mazumdar2017clustering,wang2013leveraging}.
+The exact noiseless query complexity was developed through graph-partition
+learning \citep{reyzin2007learning,liu2022tight}. Recent work also treats
+faulty or semirandom oracles \citep{delpia2022clustering,depavia2024optimal}.
+Our result concerns a different resource: rounds of parallel adaptivity under
+an exact oracle.
+
+\citet{black2025learning} gave matching deterministic round-query tradeoffs
+when an upper bound on $k$ is known. Their recursive upper bound is the
+block-and-merge primitive used in our final two rounds. They and
+\citet{black2024subset} also study stronger subset queries. Those models can
+recover more than one pair relation per response and have different
+nonadaptive limits.
+
+The direct predecessor is \citet{chakrabarty2026randomized}. Random sampling
+reduces near-optimal known-$k$ recovery to three rounds and unknown-$k$
+recovery to four. Their unknown-$k$ first round obtains an actionable lower
+bound rather than an estimate of $k$. They also prove the randomized
+three-round lower bound and the $O(n^{4/3}k)$ deterministic upper bound whose
+gap we close. Our first round spends the larger $n^{4/3}$ budget permitted by
+that lower-bound scale, and uses it to sketch all later occupancy costs.
+
+Multiscale sampling and inverse-frequency estimation are classical ideas in
+support estimation and property testing. The point here is not a new generic
+support estimator. Indeed, the sketch intentionally does not estimate
+support. Its weighted additive errors are tailored to the exact recursive
+cost of partition learning.
+
+\section{Limitations and discussion}
+
+The oracle is noiseless and the goal is exact recovery. Repeated querying can
+handle independent noise, but adversarial errors change both the local
+partition primitive and the representative merge. The current proof also
+optimizes query count rather than total communication, computation, or load
+per item. Star probes can place many queries on sampled vertices.
+
+Our upper bound has logarithmic factors from simultaneous concentration. It
+remains open whether they can be removed to match the lower bound with exact
+constants or constant success probability. Extending the profile-sketch
+principle to $r>3$ unknown-parameter tradeoffs is another natural direction.
+The relevant recursive cost is then a hierarchy of occupancy functionals,
+not only $D(\ell)$.
+
+The main conclusion is sharp: ignorance of the number of clusters has no
+polynomial price at the optimal three-round scale. The right first-round
+object is not the number of clusters. It is a certificate for every
+block-and-merge continuation.
+
+\section*{Reproducibility statement}
+
+The result is theorem-based. The main text specifies all sampling rates and
+the complete algorithm. Appendix \ref{app:histogram} proves the only
+probabilistic sketch guarantee, and Appendix \ref{app:algorithm} gives
+pseudocode and an edge-case audit.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+
+\appendix
+
+\section{Full proof of the histogram lemma}\label{app:histogram}
+
+We give details with constants suppressed only where increasing the universal
+constant $c$ in $L=c\log n$ suffices. For dyadic $s$, let
+\[
+ \mathcal V_s=\{x:s\leq |P(x)|<2s\},\qquad
+ \mathcal V_s^+=\{x:s/8\leq |P(x)|\leq8s\},
+\]
+where $P(x)$ is the true part containing $x$.
+
+\begin{lemma}[A star tests a size scale]\label{lem:star}
+With probability at least $1-n^{-6}$ over all first-round stars, for every
+scale $s$ and every sampled vertex $x$:
+\begin{enumerate}
+  \item if $x\in\mathcal V_s$, then $x$ is accepted at scale $s$.
+  \item if $x$ is accepted at scale $s$, then $x\in\mathcal V_s^+$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Conditional on $x$ belonging to a part of size $d$, $Z_{x,s}$ is
+hypergeometric with mean $m_s(d-1)/(n-1)$. If $m_s=n-1$, the estimate equals
+$d$ exactly. Otherwise, for $d\geq s/8$ its mean is at least a constant
+multiple of $L$. Multiplicative hypergeometric Chernoff bounds place
+$\widehat d_{x,s}$ between $d/2$ and $2d$ with probability
+$1-n^{-\Omega(c)}$. If $d<s/8$, the event
+$\widehat d_{x,s}\geq s/2$ is an upper-tail deviation by a constant factor
+and has the same bound. The two claims follow. A union bound covers at most
+$n|\cS|$ tested vertices after choosing $c$ sufficiently large.
+\end{proof}
+
+For $r_s<n$, let $Y_s$ and $Y_s^+$ be the numbers of sampled vertices in
+$\mathcal V_s$ and $\mathcal V_s^+$. Standard inverse hypergeometric
+concentration gives, simultaneously over scales,
+\begin{align}
+ |\mathcal V_s|&\leq C\left(\frac{nY_s}{r_s}+\frac{n\log n}{r_s}\right),
+                                                               \label{eq:invlow}\\
+ \frac{nY_s^+}{r_s}&\leq C\left(|\mathcal V_s^+|+\frac{n\log n}{r_s}\right).
+                                                               \label{eq:invup}
+\end{align}
+If $r_s=n$, these relations hold without additive terms because every vertex
+is sampled.
+
+For clarity, the concentration fact used here is the following elementary
+form. If a population subset has fraction $p$ and $Y$ of $r$ samples without
+replacement hit it, then with probability at least $1-2e^{-z}$,
+\[
+ p\leq 2Y/r+2z/r,
+ \qquad
+ Y/r\leq2p+2z/r.
+\]
+Indeed, if $p>2z/r$, the lower-tail hypergeometric Chernoff bound rules out
+$Y<rp/2$. If $p\leq2z/r$, the first inequality is automatic. The upper
+inequality follows in the same way from the upper-tail bound, separating
+$p>z/r$ from $p\leq z/r$. Taking $z=C\log n$ and union bounding over dyadic
+scales proves \eqref{eq:invlow}--\eqref{eq:invup}.
+
+On Lemma \ref{lem:star}, $Y_s\leq N_s\leq Y_s^+$. Since every part counted
+by $c_s$ contributes at least $s$ vertices to $\mathcal V_s$, while every
+part contributing to $\mathcal V_s^+$ has size at most $8s$,
+\eqref{eq:invlow}--\eqref{eq:invup} and a sufficiently large $C_0$ prove
+\eqref{eq:binbound}. For uncapped $r_s$,
+\[
+ \frac{n\log n}{r_ss}=O\left(\frac{n^{2/3}}{s^2}\right).
+\]
+For capped $r_s=n$, this sampling uncertainty is zero.
+
+To lower bound $U$, assign each true part to its dyadic size bin. For a part
+of size in $[s,2s)$,
+$\min\{s_i,\ell\}\leq2\min\{s,\ell\}$. Equation
+\eqref{eq:binbound} then gives $D(\ell)\leq U(\ell)$ after increasing $C_1$.
+
+For the upper bound, a part in the expanded interval around $s$ is counted
+at only $O(1)$ dyadic scales, and
+$\min\{s,\ell\}\leq8\min\{s_i,\ell\}$. The non-additive contribution is
+therefore at most $C D(\ell)$. Finally,
+\[
+ \sum_{s\in\cS}\frac{n^{2/3}}{s^2}\min\{s,\ell\}
+ \leq n^{2/3}\left(\sum_{s\leq\ell}\frac1s+
+ \ell\sum_{s>\ell}\frac1{s^2}\right)
+ =O(n^{2/3}).
+\]
+This completes Lemma \ref{lem:histogram}.
+
+\section{Algorithm and edge cases}\label{app:algorithm}
+
+\paragraph{Pseudocode.}
+The algorithm first generates all star queries in
+\eqref{eq:rs}--\eqref{eq:ms}. After receiving round-one answers, it computes
+$w_s$, $U(\ell)$, and a minimizing dyadic $\widehat\ell$. It partitions $V$
+into consecutive blocks whose sizes differ by at most one and submits all
+within-block pairs in round two. A union-find structure turns YES answers
+inside each clique into the exact local partition. In round three it submits
+all pairs of local representatives belonging to different blocks. YES
+answers merge their local parts. The resulting union-find classes are the
+output partition.
+
+\paragraph{Singletons.}
+At the smallest scales, $m_s=n-1$, so singleton and other constant-size parts
+are tested exactly for sampled vertices. Their sampling uncertainty is
+$O(n^{2/3}/s^2)$ and is covered by the additive occupancy budget.
+
+\paragraph{One part.}
+For $k=1$, the oracle comparison uses
+$\ell_*\asymp n^{2/3}$. Both the block cost and representative cost are
+$O(n^{4/3})$.
+
+\paragraph{All singletons.}
+For $k=n$, the comparison uses $\ell_*=1$. Round two can query the full
+clique, already revealing the partition. Omitting duplicate or unnecessary
+round-three queries only improves the bound.
+
+\paragraph{Rounding.}
+Rounding $r_s$, $m_s$, block sizes, and $\ell_*$ changes all displayed bounds
+by universal constants. For bounded $n$, a full clique can be queried and
+the theorem constants enlarged.
+
+\paragraph{Query duplicates.}
+Two stars may request the same unordered pair. The oracle answer can be
+reused. Counting duplicates in the analysis is conservative and preserves
+the upper bound.
+
+\end{document}
