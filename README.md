@@ -32,5 +32,5 @@ partition recovery, pair queries, round complexity, query complexity, clustering
 
 ## Files
 
+- `main_2026-08-07.pdf`, the paper as first published, with its OpenTimestamps proof `main_2026-08-07.pdf.ots`.
 - source: `iclr2027_conference.bst`, `iclr2027_conference.sty`, `main_2026-08-07.tex`, `references.bib`.
-- also: `main_2026-08-07.pdf`.
