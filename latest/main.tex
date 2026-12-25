@@ -1,0 +1,248 @@
+\documentclass{article}
+
+\usepackage{iclr2027_conference,times}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype,url,xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\wtO}{\widetilde O}
+
+\title{Learning Unknown Partitions in Three and Four Rounds}
+\author{\textbf{Pahan Dewasurendra} \\ Johns Hopkins University}
+
+\ifdefined\hypersetup\hypersetup{pdfauthor={},pdfsubject={Preprint}}\fi
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An unknown partition of $n$ items can be recovered through pair queries that
+ask whether two items share a part. When the number $k$ of parts is known,
+the two-round benchmark is order $n^{4/3}k^{2/3}$ queries in the nontrivial
+parameter regimes. When $k$ is
+unknown, a recent lower bound proves that three rounds can require the same
+output-sensitive scale, while the best upper bound uses
+$O(n^{4/3}k)$ queries. Closing the factor-$k^{1/3}$ gap was left open. We
+give a randomized three-round algorithm that does not know $k$ and always
+recovers the exact partition. With probability at least $1-n^{-3}$ and in expectation it uses $O(n^{4/3}k^{2/3})$ queries. The first round estimates the cost of the remaining two rounds directly. Only $O(n\log n)$ first-round queries are needed for a constant-factor comparison with the best block-and-merge cost given the entire size profile. We prove this pilot budget optimal for that comparison. In four rounds a missing-mass pilot yields $O(nk+n\log n)$ expected queries and a separate high-confidence tradeoff.
+\end{abstract}
+
+\section{Introduction}
+
+Pairwise same-cluster queries are a basic abstraction for active clustering,
+entity resolution, and crowdsourcing. A hidden partition $\cP$ divides an
+$n$-item universe into unknown parts. A query on $(x,y)$ returns YES exactly
+when $x$ and $y$ lie in the same part. Fully adaptive recovery takes
+$\Theta(nk)$ queries when the partition has $k$ parts, while every
+nonadaptive algorithm can require $\Theta(n^2)$ queries even for constant
+$k$ \citep{reyzin2007learning,liu2022tight}. The number of adaptive rounds
+therefore governs a sharp parallelism versus information tradeoff.
+
+For known $k$, \citet{black2025learning} characterized the deterministic
+$r$-round complexity. At two rounds their recursion uses
+$\Theta(n^{4/3}k^{2/3})$ queries. It partitions the universe into
+$\ell=(n/k)^{2/3}$ blocks, learns each induced partition in parallel, and
+then queries one representative per local part. The choice of $\ell$ appears
+to require $k$.
+
+The unknown-$k$ setting was recently separated from the known-$k$ setting by
+\citet{chakrabarty2026randomized}. They gave a four-round randomized algorithm
+using $\widetilde O(nk)$ queries, proved that three rounds cannot in general
+retain this near-optimal query count, and established an
+$\Omega(n^{4/3}k^{2/3})$ output-sensitive lower bound. Their deterministic
+three-round upper bound is $O(n^{4/3}k)$. They explicitly left closing the
+factor-$k^{1/3}$ gap as an open question.
+
+We close this gap by learning just enough about the partition to tune the block count. If the parts have sizes $s_1,\ldots,s_k$, define
+\[
+ D(l)=\sum_i\min(s_i,l),\qquad Q_*=\min_{1\le l\le n}\{n^2/l+D(l)^2\}
+\]
+over integer $l$. The first term pays for the blocks and the second for merging them. Rare classes can drastically change $k$ without requiring a comparable change in $Q_*$. For example, one giant part and up to $n^{2/3}$ singletons still permit $Q_*=O(n^{4/3})$ by taking $l=\lceil n^{2/3}\rceil$.
+
+Our pilot tests whether the merge term has overtaken the block term. A random center lands in a part with probability proportional to its size. Weighting it by the reciprocal of one plus its number of matches offsets this bias up to the desired cutoff. The pilot costs just $O(n)$ queries in expectation mode. We also show how to tune its confidence and prove that the resulting cost is optimal for selecting a competitive block count.
+
+With one more round, the relevant quantity changes from a count of representatives to the mass of parts absent from a sample. A second pilot tests this mass without learning the sample partition. Table~\ref{tab:landscape} summarizes the guarantees. Appendix~\ref{sec:completionlower} gives a coupling proof of the three-round obstruction that isolates the dependence on the first-round budget.
+\begin{table}[h]
+\centering
+\caption{PAIR queries. The three-round lower bound holds on some inputs, not for every fixed $k$. Our upper bounds here are in expectation.}
+\label{tab:landscape}
+\small
+\begin{tabular}{lccc}
+\toprule
+Knowledge & Rounds & Query bound & Source\\
+\midrule
+known $k$ & 2 & $\Theta(n^{4/3}k^{2/3})$ & \citet{black2025learning,chakrabarty2026randomized}\\
+known $k$ & 3 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+unknown $k$ & 3 & $\Omega(n^{4/3}k^{2/3})$, $O(n^{4/3}k)$ & prior bounds\\
+unknown $k$ & 3 & $O(n^{4/3}k^{2/3})$ & this work\\
+unknown $k$ & 4 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+unknown $k$ & 4 & $O(nk+n\log n)$ & this work\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Model and the block-and-merge objective}
+
+Let $V$ be a known universe of size $n\geq2$. The hidden partition
+$\cP=\{P_1,\ldots,P_k\}$ has unknown $k$ and sizes $s_i=|P_i|$. A PAIR query
+returns $\mathbf 1\{x,y\in P_i\text{ for some }i\}$. Queries within one round
+are fixed before answers from that round are observed. The algorithm knows
+$n$ but no bound on $k$ beyond $k\leq n$.
+
+Our guarantee is Las Vegas in correctness. For every realization of its
+random queries, the algorithm returns the exact partition. Randomness only
+controls how many queries are selected in later rounds.
+
+Suppose an integer $\ell$ has been selected. Split $V$ into $\ell$ blocks of
+size at most $\lceil n/\ell\rceil$ and query every pair inside each block.
+This uses at most
+\begin{equation}
+ Q_{\rm block}(\ell)\leq \frac{n^2}{2\ell}+n.         \label{eq:blockcost}
+\end{equation}
+The answers reveal the restriction of $\cP$ to every block. Part $P_i$
+intersects at most $\min\{s_i,\ell\}$ blocks, so the number $R(\ell)$ of
+local parts obeys $R(\ell)\leq D(\ell)$. Querying every pair among one
+representative per local part identifies which local parts merge. This costs
+at most $D(\ell)^2/2$ queries and exactly recovers $\cP$.
+
+If $k$ were known, choosing $\ell\asymp(n/k)^{2/3}$ would suffice because
+$D(\ell)\leq k\ell$. Our task is to select an equally good $\ell$ after one
+nonadaptive round without learning $k$.
+
+\section{A linear expected-budget pilot}\label{sec:cheap}
+
+\begin{theorem}[Profile-adaptive three-round recovery]
+Without knowing $k$, three rounds suffice for exact recovery with expected cost $O(Q_*)$ using a deterministic first-round budget of $O(n)$. With $O(n\log n)$ pilot queries the cost is $O(Q_*)$ both in expectation and with probability at least $1-n^{-3}$. In particular $Q_*=O(n^{4/3}k^{2/3})$.
+\end{theorem}
+
+\paragraph{Algorithm.} Sample all centers and probes independently and uniformly with replacement. Self-comparisons count as matches and cost no query. Repeated comparisons reuse their answers.
+For dyadic $1\le l\le n$, use $r_l=\lceil A\sqrt l\rceil$ uniform centers, each with $m_l=\lceil n/l\rceil$ probes drawn independently. The total is $O(An)$ by geometric summation. Instead of estimating the size at each center, use $W=1/(1+Z)$ for its match count $Z$. Choose the largest dyadic $L$ with $X_L\le16A$, where $X_l$ sums the $r_l$ weights. Use $L$ blocks.
+
+\begin{proof}
+At a center in a part of size $s$,
+\[
+ \E[W\mid s]=\frac{1-(1-s/n)^{m_l+1}}{(m_l+1)s/n}.
+\]
+This follows by integrating the binomial generating function from zero to one. The expression lies between $c\min(1,l/s)$ and $\min(1,l/s)$ for $c=(1-e^{-1})/3$, since $n/l\le m_l+1\le3n/l$. Thus $X_l$, the sum of the weights, has mean between $cA z_l$ and $2A z_l$ for $z_l=\sqrt l D(l)/n$ and $A\ge1$.
+
+The choice exists since $X_1\le 2A$. Let $b$ be the largest dyadic with $z_b\le1$. The oracle value is within constants of $n^2/b$: use $b$ for the upper bound, and for $l\ge2b$ use $D(l)\ge D(2b)>n/\sqrt{2b}$ whenever this range exists.
+
+For $l\le b$, the bounded-variable Chernoff bound gives
+\[
+ \Pp(X_l>16A)\le ((e/8)\sqrt{l/b})^{16A}.
+\]
+For $l>b$ we have $z_l\ge\sqrt{l/(2b)}$. As soon as $z_l\ge32/c$, the probability of acceptance is at most $\exp(-cAz_l/8)$. Therefore taking $A$ a sufficiently large multiple of $\log(2n)$ ensures that $b$ is accepted and every accepted $l>b$ has bounded $z_l$, with probability at least $1-n^{-3}$.
+
+For $A=1$ we can instead sum costs. For $l<b$, choosing $L=l$ requires rejecting $2l$, so summing $n^2/l$ times the preceding rejection bound at $2l$ gives $O(n^2/b)$. For $L\ge b$ the block cost is already bounded. For $L\le b$ the merge cost is at most $D(b)^2$. For $l>b$ the product $z_l^2\Pp(L=l)$ is uniformly bounded by the acceptance estimate, so summing $D(l)^2\Pp(L=l)$ costs $O(\sum_{l>b}n^2/l)=O(n^2/b)$. The pilot costs are absorbed since $D(l)\ge l$ implies $Q_*\ge n^{4/3}$. The high-confidence version also gives the expectation guarantee since at most $n^2$ distinct queries can be made. Finally take $l=\lceil(n/k)^{2/3}\rceil$ and use $D(l)\le kl$.
+\end{proof}
+
+\begin{proposition}[Cost of choosing the profile parameter]
+Fix $B\ge1$. A nonadaptive randomized pilot that outputs $l$ with $n^2/l+D(l)^2$ at most $B$ times its minimum with probability $1-\delta$ on every partition needs $\Omega_B(n\log(1/\delta))$ queries in the worst case for $0<\delta\le1/4$ and $\log(1/\delta)=o(n)$. At fixed confidence $3/4$ it needs $\Omega_B(n)$ queries even in expectation.
+\end{proposition}
+\begin{proof}
+Take a large constant integer $a$, form $\lfloor (1-1/a)n/a\rfloor$ disjoint parts of size $a$ uniformly without replacement, and leave the rest singletons. For sufficiently large $n$, $l=\lceil a^{2/3}\rceil$ gives objective at most $17n^2/a^{2/3}$, since at most $2n/a$ items are singletons. Thus a successful choice needs $l\ge a^{2/3}/(17B)$. It also requires $l<a$ when $17B<a^{2/3}$ because $D(a)=n$. Choose two fixed values of $a$ so that the required intervals are disjoint.
+
+Fix the pilot coins and its $q$ queried pairs. As we draw each part, at least $n/a$ vertices remain. Conditional on all earlier choices, the probability the next part contains any queried pair is at most $C_a q/n^2$ by a union bound. For $q\le n^2/(2C_a)$ the probability that every distinct queried pair returns no is therefore at least $\exp(-2C_a q/n)$. On that transcript the output fails for at least one of the two sizes. Averaging the two distributions equally, and using the larger constant, gives failure probability at least $\frac12\exp(-2C q/n)$ for every fixed seed in this range. This proves the worst-case bound by averaging over seeds. If $\E q$ were less than a sufficiently small constant times $n$, Markov's inequality would put at least $3/4$ of the seeds below a threshold where the displayed failure bound exceeds $1/3$, proving the last claim.
+\end{proof}
+
+This lower bound concerns selecting a competitive block count. It does not constrain a recovery algorithm using some other second-round design.
+
+\section{Four rounds via a missing-mass test}\label{sec:four}
+
+An extra round changes which quantity the pilot should predict. Consider taking a sample of $m$ vertices, resolving its partition with a clique, expanding every represented part by full stars, and querying a final clique on the remaining vertices. This is the three-round completion of \citet{chakrabarty2026randomized}. Its cost is at most $m^2+nk+R^2$, where $R$ is the number of vertices in unrepresented parts. We choose $m$ in one preliminary round. The pilot measures how much mass a sample would miss, without actually resolving that sample.
+
+\begin{theorem}\label{thm:four}
+Fix $1\le u\le n$ and $1\le f\le u$. Without knowing $k$, four rounds suffice for exact recovery with cost
+\[
+ O\big(n f\log(2n)+nu+nk u/f\big)
+\]
+except with probability $C e^{-u}$. With $u=f=1$ the expected cost is $O(n\log(2n)+nk)$.
+\end{theorem}
+
+For polynomial confidence one can take $u$ a large multiple of $\log n$ and $f=1$, giving $O(nk\log n)$ instead of the $O(nk\log^2 n)$ in Theorem 2.6 of \citet{chakrabarty2026randomized}. Taking $f=u$ gives $O(n\log^2 n+nk)$, so the multiplicative logarithm disappears for $k\ge\log^2 n$. For $u>n$ one may simply query all pairs.
+
+\paragraph{Pilot.} Let $t_0=\lceil f\sqrt{n/u}\rceil$ and take the grid $t_0,2t_0,4t_0,\ldots$ through $n$. For each $t$ use $r_t=\lceil nf/t\rceil$ independent uniform centers. Query each against a fresh independent sample of $t$ vertices, always sampling with replacement. Let $Y_t$ count the centers with no match. Use the largest grid value $T$ with $Y_T\ge u$, defaulting to $t_0$ if none passes. Run the completion with a fresh sample of size $m=\lceil4uT/f\rceil$. If $m\ge n$, query the entire clique instead. The pilot costs $O(nf\log(2n))$.
+
+\begin{proof}
+Write $M(t)=\sum_i s_i(1-s_i/n)^t$. The count $Y_t$ is binomial with mean
+\[
+ \frac{f M(t)}{t}\le \mu_t=r_t M(t)/n\le 2f M(t)/t\le 2fnk/t^2,
+\]
+where the last bound uses $s e^{-ts/n}\le n/t$. Put $B=\sqrt{nfk/u}$. Above $8B$, the pass probability is at most $(2e B^2/t^2)^u$ by the binomial upper tail. Summing this geometric series shows $T\le 8B+t_0$ except with probability $O(e^{-u})$. This bounds the first clique by $O(nku/f+nu)$.
+
+For the last clique we need the opposite direction. If there is a grid value with $M(t)>16ut/f$, consider just the largest such deterministic value. Its mean exceeds $16u$, so it passes except with probability $e^{-u}$ by the lower tail. By monotonicity, on this event (or if no such value exists) $M(2T)\le32uT/f$ whenever $2T$ is in the grid. When $2T>n$ the algorithm already uses the entire clique.
+
+Conditional on $T$ in the sampling branch, set $\lambda=2uT/(nf)$. For any set of parts the probability of missing all of them is at most the product of their individual miss probabilities, since $1-\sum x_i\le\prod(1-x_i)$ for part masses $x_i$. Expanding the product for the exponential moment thus gives
+\[
+ \log \E[e^{\lambda R}\mid T]\le \sum_i(e^{\lambda s_i}-1)(1-s_i/n)^m
+ \le \lambda M(2T).
+\]
+Indeed $e^z-1\le ze^z$ and $m-2T\ge n\lambda$. Hence $R\le M(2T)+u/\lambda$ except with probability $e^{-u}$. Since $T\ge t_0$ the second term is at most $\sqrt{nu}/2$. This proves the tail bound.
+
+\paragraph{Expected cost at unit parameters.} Integrating bounds for different algorithms would not suffice. Instead,
+\[
+ \E T^2\le t_0^2+\sum_t t^2\mu_t\le t_0^2+2\sum_i s_i\sum_t t e^{-ts_i/n}=O(nk).
+\]
+For each part the dyadic sum is $O(n/s_i)$ by geometric growth up to $n/s_i$ and exponential decay thereafter. In the sampling branch, $T=t$ implies $Y_{2t}=0$, an event of probability at most $\exp(-M(2t)/(2t))$. Consequently $\E[M(2T)^2\mathbf 1_{\{m<n\}}]=O(nk)$: for $t\le\sqrt{nk}$ each contribution is at most $C t^2$ by maximizing $x^2e^{-x/(2t)}$, and for larger $t$ use $M(2t)\le nk/(2t)$. Finally, integrating the conditional exponential tail gives $\E[R^2\mid T]\le 2M(2T)^2+4/\lambda^2$ in the sampling branch. Here $1/\lambda^2\le n/4$. This proves the expectation claim.
+\end{proof}
+
+\section{Related work}
+
+Same-cluster queries have been studied in active clustering, noisy
+clustering, and entity resolution
+\citep{ashtiani2016clustering,mazumdar2017clustering,wang2013leveraging}.
+The exact noiseless query complexity was developed through graph-partition
+learning \citep{reyzin2007learning,liu2022tight}. Recent work also treats
+faulty or semirandom oracles \citep{delpia2022clustering,depavia2024optimal}.
+Our result concerns a different resource: rounds of parallel adaptivity under
+an exact oracle.
+
+Parallel equivalence class sorting also uses equality comparisons \citep{devanny2016}. We fix a small round budget and measure the total number of queries as a function of the realized partition.
+\citet{black2025learning} gave matching deterministic round-query tradeoffs
+when an upper bound on $k$ is known. Their recursive upper bound is the
+block-and-merge primitive used in our final two rounds. They and
+\citet{black2024subset} also study stronger subset queries. Those models can
+recover more than one pair relation per response and have different
+nonadaptive limits.
+
+The direct predecessor is \citet{chakrabarty2026randomized}.
+Our three-round algorithm replaces estimation of $k$ by tests of a cost crossover. In four rounds the missing-mass test reduces the high-confidence logarithmic overhead. Both procedures require exact answers. It remains open whether the additive $n\log n$ term in the four-round expected cost can be removed.
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+
+\appendix
+\section{A pilot versus completion lower bound}\label{sec:completionlower}
+
+We give a direct coupling proof of the output-sensitive obstruction of \citet{chakrabarty2026randomized}, using their planted-pair idea. Keeping the pilot budget explicit also yields a tradeoff. Write $d$ for an integer between $1$ and $n$, $p=(d/n)^{1/3}$ and $M=np$. For all sufficiently large $n$, there are absolute constants $c,c'>0$ with the following property. A three-round algorithm that succeeds with probability $9/10$ on every input and uses at most $c d^2/p$ queries in its first round must, on some partition with at most $2d+2$ parts, use at least $c'M^2$ queries with probability at least $1/4$.
+
+Give each vertex $x$ an independent uniform color in $[d]$ and an independent Bernoulli mark of mean $p$. Equal color and mark define the base partition. Write $R$ for the marked vertices. When $|R|\ge M/2$, choose a uniform unordered pair in $R$ and detach its endpoints from their original parts. A fair bit decides whether the endpoints form two singletons or one doubleton. The exceptional event $|R|<M/2$ has probability at most $e^{-M/8}$ and may use any fixed input.
+
+First cap the algorithm at $q=c'M^2$ total queries, aborting before exceeding the cap. Fix its coins and consider its three query sets on the base partition, continuing with empty sets on abort. Let $q_1\le c d^2/p$ bound the first set. We count marked monochromatic edges in the first two sets. Their expected number in round one is at most $q_1p^2/d$. For a potential round-two edge $xy$, replace every first-round answer incident to $x$ or $y$ by a negative answer. The decision to query $xy$ on this masked transcript is independent of the colors and marks of both endpoints. On impossible histories extend the rule arbitrarily subject to the cap. We count only edges whose endpoints had no positive first-round answer, so on these edges masking changes nothing.
+
+Let $D_x$ be the first-round degree of $x$. The probability that the masked rule selects $xy$ is at most the ordinary selection probability plus $(D_x+D_y)/d$, by a union bound on positive incident answers. Summing over all pairs, the expected number of counted marked monochromatic second-round edges is at most
+\[
+ \frac{p^2}{d}\left(q+\frac{2nq_1}{d}\right).
+\]
+Declare bad every marked vertex whose color occurs on a marked monochromatic first-round edge, and both endpoints of every counted second-round edge. For each first-round edge the expected size of the marked color class it exposes, counting zero if unexposed, is $(p^2/d)(2+(n-2)p/d)$. Thus the expected total number of bad vertices is at most
+\[
+ q_1\frac{p^2}{d}(2+M/d)+\frac{2p^2}{d}\left(q+\frac{2nq_1}{d}\right)
+ \le (7c+2c')M,
+\]
+using $M\ge d$ and $np^3=d$. The whole-color charge is important. Even an edge skipped in round two because one endpoint has a positive first-round answer cannot join a good marked vertex to another member of its base part. Such an edge would expose that same color in round one.
+
+On the large-set event the probability of choosing a bad endpoint is at most four times the bad count divided by $M$. Conditional on the base partition and marks, the chance the planted pair lies among any of the base-path queries is at most $16q/M^2$. Outside these events the first two batches have the same answers after detachment, so the third batch is also the same. Its answers can reveal that the endpoints were detached, but cannot distinguish the two values of the bit. Hence the capped algorithm succeeds with probability at most $1/2+e^{-M/8}+4(7c+2c')+16c'$, less than $0.65$ for small enough constants. Averaging over coins and inputs proves the claim by comparing with uncapped success.
+
+In particular, take $d=\lceil n^{3/5}\rceil$. If the pilot exceeds $cd^2/p$ with probability at least $1/20$, the one-part input already costs order $n^{4/3}$ with constant probability. Otherwise abort on such pilots and apply the same proof with uncapped success at least $0.85$. The resulting hard input costs order $M^2=n^{4/3}d^{2/3}$ with constant probability. In both cases this is at least a constant times $n^{4/3}k^{2/3}$ for the actual number $k$ of parts.
+\end{document}
