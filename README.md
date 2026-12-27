@@ -1,6 +1,6 @@
 # The Price of an Unknown Number of Clusters in Three Rounds of Pair Queries
 
-[Paper](main.pdf) | [Paper page](https://andotheror.github.io/p/learning-unknown-partitions-in-three-and-four-rounds.html) | [DOI](https://doi.org/10.5281/zenodo.25673920)
+[Paper](main.pdf) | [Paper page](https://andotheror.github.io/p/learning-unknown-partitions-in-three-and-four-rounds.html) | [DOI](https://doi.org/10.5281/zenodo.25687744)
 
 How many same-cluster queries in three parallel rounds recover a hidden partition of n items when the number k of clusters is unknown?
 

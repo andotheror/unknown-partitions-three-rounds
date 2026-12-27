@@ -115,6 +115,8 @@ local parts obeys $R(\ell)\leq D(\ell)$. Querying every pair among one
 representative per local part identifies which local parts merge. This costs
 at most $D(\ell)^2/2$ queries and exactly recovers $\cP$.
 
+The sum $D(\ell)$ is a frequency cap statistic, which \citet{cohen2015stream} estimates from streams of labeled items. Here labels are hidden and only pairs can be compared.
+
 If $k$ were known, choosing $\ell\asymp(n/k)^{2/3}$ would suffice because $D(\ell)\leq k\ell$. More generally define
 \[
  Q_*=\min_{1\le l\le n}\{n^2/l+D(l)^2\}
@@ -289,7 +291,7 @@ faulty or semirandom oracles \citep{delpia2022clustering,depavia2024optimal}.
 Our result concerns a different resource: rounds of parallel adaptivity under
 an exact oracle.
 
-Parallel equivalence class sorting also uses equality comparisons \citep{devanny2016}. We fix a small round budget and measure the total number of queries as a function of the realized partition.
+Parallel equivalence class sorting also uses equality comparisons \citep{devanny2016}. We fix a small round budget and measure the total number of queries as a function of the realized partition. \citet{depavia2023error} compare known and unknown $k$ when a bounded number of answers can be wrong, for fully adaptive and nonadaptive queries. Their bounds concern one round or about $k$ rounds, while our round budget does not grow with $k$.
 \citet{black2025learning} gave matching deterministic round-query tradeoffs
 when an upper bound on $k$ is known. Their recursive upper bound is the
 block-and-merge primitive used in our final two rounds. They and
