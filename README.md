@@ -1,11 +1,11 @@
-# Learning Unknown Partitions in Three and Four Rounds
+# The Price of an Unknown Number of Clusters in Three Rounds of Pair Queries
 
-[Paper](main.pdf) | [Paper page](https://andotheror.github.io/p/learning-unknown-partitions-in-three-and-four-rounds.html) | [DOI](https://doi.org/10.5281/zenodo.25627425)
+[Paper](main.pdf) | [Paper page](https://andotheror.github.io/p/learning-unknown-partitions-in-three-and-four-rounds.html) | [DOI](https://doi.org/10.5281/zenodo.25673920)
 
-How many pair queries recover an unknown partition when even the number of clusters is unknown?
+How many same-cluster queries in three parallel rounds recover a hidden partition of n items when the number k of clusters is unknown?
 
-A randomized three-round algorithm learns the exact partition and matches the output-sensitive query bound with high probability and in expectation. Its first round estimates the cost of the remaining block-and-merge procedure. Each same-cluster query asks whether two items belong to the same part. For n items in k clusters, the algorithm uses O(n · ∛(nk²)) queries without knowing k, improving the dependence on the number of clusters. A fourth round permits a different strategy based on estimating missing mass, reducing the expected query bound to order nk plus n log n.
+We determine the answer for every k up to logarithmic factors, which resolves a question of Chakrabarty, Dudeja and Saulpic. If the first round uses q queries with n ≤ q ≤ n^(4/3), the optimal total over partitions with at most k parts is q + min{(nk)^(3/2)/√q, n^(4/3) k^(2/3)}. For q = n^(4/3) the cost is n^(4/3) up to k = n^(1/3), then n^(5/6) k^(3/2) until k = n^(3/5), and n^(4/3) k^(2/3) beyond. The algorithm always returns the correct partition.
 
-Keywords: unknown partitions, pair queries, adaptive clustering, round complexity
+Keywords: unknown partitions, pair queries, same-cluster queries, clustering with an oracle, round complexity, parallel algorithms, query complexity
 
 The latest source is in [latest](latest/). The [original release](main_2026-08-07.pdf) and its [timestamp proof](main_2026-08-07.pdf.ots) remain available.
