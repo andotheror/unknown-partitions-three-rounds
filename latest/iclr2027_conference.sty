@@ -85,19 +85,19 @@
 {\LARGE\sc \@title\par}
 %\bottomtitlebar % \vskip 0.1in %  minus
 \ificlrfinal
-    \lhead{Published as a conference paper at ICLR 2027}
+    \lhead{}
     \def\And{\end{tabular}\hfil\linebreak[0]\hfil
             \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}\ignorespaces}%
   \def\AND{\end{tabular}\hfil\linebreak[4]\hfil
             \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}\ignorespaces}%
-    {\centering\rule{\z@}{24pt}\@author\par}%
+    \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}\@author\end{tabular}%
 \else
-       \lhead{}
+       \lhead{Under review as a conference paper at ICLR 2027}
    \def\And{\end{tabular}\hfil\linebreak[0]\hfil
             \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}\ignorespaces}%
   \def\AND{\end{tabular}\hfil\linebreak[4]\hfil
             \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}\ignorespaces}%
-    {\centering\rule{\z@}{24pt}\@author\par}%
+    \begin{tabular}[t]{l}\bf\rule{\z@}{24pt}Anonymous authors\\Paper under double-blind review\end{tabular}%
 \fi
 \vskip 0.3in minus 0.1in}}
 
@@ -228,7 +228,7 @@ plus      -0.5ex minus -.2ex}{0.5ex plus
 % \makevruler[<SCALE>][<INITIAL_COUNT>][<STEP>][<DIGITS>][<HEIGHT>]
 \def\iclrruler#1{\makevruler[12pt][#1][1][3][0.993\textheight]\usebox{\iclrrulerbox}}
 \AddToShipoutPicture{%
-\iffalse% line-number ruler disabled for arXiv version (orig: \ificlrfinal\else)
+\ificlrfinal\else
 \iclrruleroffset=\textheight
 \advance\iclrruleroffset by -3.7pt
   \color[rgb]{.7,.7,.7}

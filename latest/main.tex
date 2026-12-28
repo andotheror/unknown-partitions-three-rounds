@@ -22,7 +22,7 @@
 \newcommand{\abs}[1]{\lvert #1\rvert}
 
 \title{The Price of an Unknown Number of Clusters in Three Rounds of Pair Queries}
-\author{\textbf{Pahan Dewasurendra} \\ Johns Hopkins University}
+\author{Pahan Dewasurendra}\iclrfinalcopy
 
 \ifdefined\hypersetup\hypersetup{pdfauthor={},pdfsubject={Preprint}}\fi
 \begin{document}
@@ -33,7 +33,7 @@ A hidden partition of $n$ items is learned by asking whether two items share a p
 \[
  q+\min\Big\{\frac{(nk)^{3/2}}{\sqrt q},\;n^{4/3}k^{2/3}\Big\}.
 \]
-For $q=n^{4/3}$ this gives three regimes. The cost is $n^{4/3}$ for $k\le n^{1/3}$, then $n^{5/6}k^{3/2}$ until $k=n^{3/5}$, and $n^{4/3}k^{2/3}$ beyond. The algorithm always returns the correct partition. Its first round queries rectangles of many shapes and equal area, and each rectangle estimates the cost of finishing from it. The lower bound hides small parts behind parts of an intermediate size. A second pilot test, with $O(n)$ queries, adapts to all part sizes in the last regime without logarithmic loss, and in four rounds a similar test gives $O(nk+n\log n)$ expected queries.
+For $q=n^{4/3}$ this gives three regimes. The cost is $n^{4/3}$ for $k\le n^{1/3}$, then $n^{5/6}k^{3/2}$ until $k=n^{3/5}$, and $n^{4/3}k^{2/3}$ beyond. The algorithm always returns the correct partition. Its first round queries rectangles of many shapes and equal area, and each rectangle estimates the cost of finishing from it. The lower bound hides small parts behind parts of an intermediate size. A second pilot test, with $O(n)$ queries, adapts to all part sizes in the last regime without logarithmic loss, and in four rounds a similar test gives $O(nk+n\log n)$ expected queries. With one further round we attain $O(nk)$ queries in expectation and with probability $1-O(\exp(-n^{1/4}))$.
 \end{abstract}
 
 \section{Introduction}
@@ -83,6 +83,7 @@ Knowledge & Rounds & Query bound & Source\\
 known $k$ & 2 & $\Theta(n^{4/3}k^{2/3})$ & \citet{black2025learning,chakrabarty2026randomized}\\
 known $k$ & 3 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
 unknown $k$ & 4 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+unknown $k$ & 5 & $O(nk)$ & Theorem~\ref{thm:five}\\
 unknown $k$ & 4 & $O(nk+n\log n)$ & Theorem~\ref{thm:four}\\
 unknown $k$ & 3 & $\Omega(n^{4/3}k^{2/3})$, $O(n^{4/3}k)$ & \citet{chakrabarty2026randomized}\\
 unknown $k\le n^{3/5}$ & 3 & $\widetilde\Theta(n^{4/3}+n^{5/6}k^{3/2})$ & Theorem~\ref{thm:main}\\
@@ -201,7 +202,7 @@ There are $O(\log n)$ values of $h$. By a union bound all these statements and t
 The proof gives more than the theorem. The cost is $\wtO(q)$ plus the smaller of $O(Q_*)$ and the best completion over all shapes, so the algorithm also adapts to the sizes of the parts.
 
 \paragraph{Simulation.}
-Figure~\ref{fig:sim} counts queries for $n=10^9$ items and $q=n^{4/3}$. Only the part sizes matter, so the counts can be simulated without storing the items. We compare finishing by blocks after the pilot, a single square sample with $h=\sqrt q$, and the combined rule. The aim is to see when the asymptotic picture sets in, not to tune a practical method. For the simulation we set $\lambda=1$, use four times $\sqrt l$ centers at level $l$ of the pilot, replace binomial counts by Poisson counts and average eight runs. The code is in the supplement. The square sample is the cheapest of the three for every tested $k$ up to $3\cdot10^5$. The combined rule pays for all of its rectangles, which costs a factor of about seven at $k=30$ and less than two from $k=10^4$ on. For $k=10^6$ in the instance of Section~\ref{sec:lower} the square sample is no longer adequate, and the combined rule uses less than half of the queries of either alternative. A user who expects moderately many parts should therefore query a square, and the extra shapes are insurance against many parts of uneven size.
+Figure~\ref{fig:sim} estimates query costs for $n=10^9$ items and $q=n^{4/3}$. Only the part sizes matter, so the counts can be simulated without storing the items. We compare finishing by blocks after the pilot, a single square sample with $h=\sqrt q$, and the combined rule. The aim is to see when the asymptotic picture sets in, not to tune a practical method. For the simulation we set $\lambda=1$, use $A=4$ with binomial pilot counts and threshold $2A$ instead of the proof's conservative $16A$, and average eight runs. The rectangles use Poisson counts. For blocks we use $n^2/(2L)$ plus half the square of the estimated representative count $\sum_i L(1-e^{-s_i/L})$. The three-scale construction uses $3\lfloor k/3\rfloor$ parts at nominal size $k$. The code is in the supplement. The square sample is the cheapest of the three for every tested $k$ up to $3\cdot10^5$. The combined rule pays for all of its rectangles, which costs a factor of about seven at $k=30$ and less than two from $k=10^4$ on. For $k=10^6$ in the instance of Section~\ref{sec:lower} the square sample is no longer adequate, and the combined rule uses less than half of the queries of either alternative. These examples illustrate the price of extra shapes at moderate sizes and their benefit when many parts have uneven sizes.
 
 \begin{figure}[t]
 \centering
@@ -280,6 +281,12 @@ except with probability $C e^{-u}$. With $u=f=1$ the expected cost is $O(n\log(2
 
 For polynomial confidence one can take $u$ a large multiple of $\log n$ and $f=1$, giving $O(nk\log n)$ instead of the $O(nk\log^2 n)$ in Theorem 2.6 of \citet{chakrabarty2026randomized}. Taking $f=u$ gives $O(n\log^2 n+nk)$, so the multiplicative logarithm disappears for $k\ge\log^2 n$. For $u>n$ one may simply query all pairs.
 
+\begin{theorem}[No logarithmic overhead]\label{thm:five}
+Without knowing $k$, five rounds suffice for exact recovery with $O(nk)$ queries both in expectation and with probability at least $1-C\exp(-n^{1/4})$.
+\end{theorem}
+
+The extra round buys a choice. Seeing many parts in an initial clique certifies that a high-confidence pilot is affordable. Otherwise expanding the parts of this clique leaves a much smaller instance. A second clique on that instance can spend in proportion to the number of parts already certified. We give the proof in Appendix~\ref{sec:five}.
+
 \section{Related work}
 
 Same-cluster queries have been studied in active clustering, noisy
@@ -300,7 +307,7 @@ recover more than one pair relation per response and have different
 nonadaptive limits.
 
 The direct predecessor is \citet{chakrabarty2026randomized}. Their three-round scheme for known $k$ resolves a square sample, follows up on its parts, and finishes with a clique. Used with a fixed sample size it corresponds to our smallest $h$. Their lower bound uses two sizes of parts and a planted pair. Appendix~\ref{sec:completionlower} gives a coupling proof for two sizes. It needs a first round of at most about $k^{5/3}n^{1/3}$ queries, which allows the balanced budget $n^{4/3}$ only for $k\ge n^{3/5}$.
-Our three-round algorithm replaces estimation of $k$ by tests of the completion cost. In four rounds the missing-mass test reduces the high-confidence logarithmic overhead. Both procedures require exact answers. For three rounds it remains open whether the logarithmic factors in the first two regimes can be removed. It also remains open whether the additive $n\log n$ term in the four-round expected cost can be removed.
+Our three-round algorithm replaces estimation of $k$ by tests of the completion cost. In four rounds the missing-mass test reduces the high-confidence logarithmic overhead. In five rounds a preliminary clique removes the overhead entirely. All procedures require exact answers. For three rounds it remains open whether the logarithmic factors in the first two regimes can be removed. It also remains open whether the additive $n\log n$ term in the four-round expected cost can be removed.
 \bibliography{references}
 \bibliographystyle{iclr2027_conference}
 
@@ -334,6 +341,28 @@ Indeed $e^z-1\le ze^z$ and $m-2T\ge n\lambda$. Hence $R\le M(2T)+u/\lambda$ exce
  \E T^2\le t_0^2+\sum_t t^2\mu_t\le t_0^2+2\sum_i s_i\sum_t t e^{-ts_i/n}=O(nk).
 \]
 For each part the dyadic sum is $O(n/s_i)$ by geometric growth up to $n/s_i$ and exponential decay thereafter. In the sampling branch, $T=t$ implies $Y_{2t}=0$, an event of probability at most $\exp(-M(2t)/(2t))$. Consequently $\E[M(2T)^2\mathbf 1_{\{m<n\}}]=O(nk)$: for $t\le\sqrt{nk}$ each contribution is at most $C t^2$ by maximizing $x^2e^{-x/(2t)}$, and for larger $t$ use $M(2t)\le nk/(2t)$. Finally, integrating the conditional exponential tail gives $\E[R^2\mid T]\le 2M(2T)^2+4/\lambda^2$ in the sampling branch. Here $1/\lambda^2\le n/4$. This proves the expectation claim.
+\end{proof}
+
+\section{Five rounds without logarithmic loss}\label{sec:five}
+
+\begin{proof}[Proof of Theorem~\ref{thm:five}]
+Write $u=n^{1/4}$. We use a sampling observation twice. Draw $m$ independent uniform items with replacement from a partition of $N$ items. If $d$ parts are represented and $R$ items lie in unrepresented parts, then
+\[
+ R\le 2N(d+u)/m
+\]
+except with probability $e^{-u}$. Indeed, at draw $i$ the indicator $X_i$ of finding a new part has conditional mean $p_i$ equal to the current unrepresented fraction. Since $\E[\exp(-X_i)\mid\text{past}]\le\exp(-p_i/2)$, iteration gives $\E\exp(\sum_i p_i/2-d)\le1$. Now use $p_i\ge R/N$ and Markov's inequality. In particular the estimate holds for the observed $d$ without a union bound.
+
+Round one queries a clique on $\lceil\sqrt n\rceil$ such draws. Let $D$ be the number of parts represented. If $D\ge n^{1/3}$, run Theorem~\ref{thm:four} from scratch with $f=u$ in the remaining four rounds, independently of the first sample. The cost bound is $O(nk)$ since $u\log(2n)=O(n^{1/3})$ and $k\ge D$.
+
+Otherwise round two expands one star per represented part to recover those parts in full. Write $R$ for the size of the remaining instance. In round three query a clique on $\lceil\sqrt{nD}\rceil$ fresh uniform draws from these $R$ items. In round four expand the parts represented in this second sample within the remaining instance. Query the clique on all $r$ items still unresolved in round five. Stop early if the instance is empty. Both sample cliques and both expansion steps together cost $O(nk)$ deterministically.
+
+By the sampling observation on the first sample and conditionally on the second sampling universe,
+\[
+ r\le R=O(\sqrt n(D+u)),\qquad r=O\left(\frac{R(k+u)}{\sqrt{nD}}\right)
+\]
+except with probability at most $2e^{-u}$. If $D\le u$, then $r^2=O(\min\{nu^2,u^2(k+u)^2\})$. For $k\ge u^2$ the first term suffices. Otherwise the second is $O(u^4+u^2k^2)=O(nk)$ since $u^4=n$. If $u<D<n^{1/3}$, then $r^2=O(\min\{nD^2,Dk^2\})$. Use the first term when $k\ge D^2$ and the second otherwise, since $D^3\le n$.
+
+This proves the claimed tail bound. Sampling affects only cost. Every remaining pair can be queried directly and no pair needs to be queried twice. Thus even the exceptional event contributes at most $O(n^2e^{-u})=O(n)$ to expected cost.
 \end{proof}
 
 \section{A pilot versus completion lower bound}\label{sec:completionlower}
