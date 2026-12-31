@@ -21,19 +21,19 @@
 \newcommand{\wtO}{\widetilde O}
 \newcommand{\abs}[1]{\lvert #1\rvert}
 
-\title{The Price of an Unknown Number of Clusters in Three Rounds of Pair Queries}
-\author{Pahan Dewasurendra}\iclrfinalcopy
+\title{The Price of an Unknown Number of Clusters in Few Rounds of Pair Queries}
+\author{\textbf{Pahan Dewasurendra} \\ Johns Hopkins University}
 
 \ifdefined\hypersetup\hypersetup{pdfauthor={},pdfsubject={Preprint}}\fi
 \begin{document}
 \maketitle
 
 \begin{abstract}
-A hidden partition of $n$ items is learned by asking whether two items share a part. Queries are sent in three parallel rounds and the number $k$ of parts is unknown. How many queries are needed? Chakrabarty, Dudeja and Saulpic showed that an unknown $k$ is costly, with a lower bound of order $n^{4/3}k^{2/3}$ on some inputs and an upper bound of order $n^{4/3}k$, and asked for the truth. We determine it for every $k$, up to logarithmic factors. If an algorithm spends $q$ queries on its first round, for $n\le q\le n^{4/3}$, then the optimal total cost over partitions with at most $k$ parts is
+A hidden partition of $n$ items is learned by asking whether two items share a part. Queries are sent in a few parallel rounds and the number $k$ of parts is unknown. How much does the missing number cost? Chakrabarty, Dudeja and Saulpic showed that three rounds need order $n^{4/3}k^{2/3}$ queries on some inputs when $k$ is unknown, gave an upper bound of order $n^{4/3}k$, and asked for the truth. We determine it for every $k$, up to logarithmic factors, and settle two rounds as well. The answer is an exchange rate. An algorithm commits to a number $q$ of first-round queries before it sees anything, and this number fixes what it pays later. With three rounds and $n\le q\le n^{4/3}$, the optimal total cost over partitions with at most $k$ parts is
 \[
- q+\min\Big\{\frac{(nk)^{3/2}}{\sqrt q},\;n^{4/3}k^{2/3}\Big\}.
+ q+\min\Big\{\frac{(nk)^{3/2}}{\sqrt q},\;n^{4/3}k^{2/3}\Big\},
 \]
-For $q=n^{4/3}$ this gives three regimes. The cost is $n^{4/3}$ for $k\le n^{1/3}$, then $n^{5/6}k^{3/2}$ until $k=n^{3/5}$, and $n^{4/3}k^{2/3}$ beyond. The algorithm always returns the correct partition. Its first round queries rectangles of many shapes and equal area, and each rectangle estimates the cost of finishing from it. The lower bound hides small parts behind parts of an intermediate size. A second pilot test, with $O(n)$ queries, adapts to all part sizes in the last regime without logarithmic loss, and in four rounds a similar test gives $O(nk+n\log n)$ expected queries. With one further round we attain $O(nk)$ queries in expectation and with probability $1-O(\exp(-n^{1/4}))$.
+and with two rounds it is $q+\min\{n^2,k^2n^4/q^2\}$ up to constants. Compared with the optimal cost for known $k$, the best guarantee that holds for all $k$ at once is therefore worse by a factor of $n^{4/15}$ in two rounds and $n^{1/6}$ in three, while four rounds lose only logarithms. The three-round algorithm compares many centers with few probes, in rectangles of all shapes, and each shape reveals its own completion cost. The lower bound uses parts of three sizes, where the middle size hides the small parts. We also remove logarithmic factors with four rounds, and all of them with five.
 \end{abstract}
 
 \section{Introduction}
@@ -58,7 +58,7 @@ Let $n\le q\le n^{4/3}$ and
 The parameter $q$ plays two roles. It is what the algorithm spends in the first part, up to logarithms, and a cap in the second part. The term $q$ in the cost is the price of actually spending it. An algorithm may spend less, but then the second part applies with the smaller value and $\Phi_q$ grows as $q$ decreases. For $k\le Cq/n$ the first round already pays for everything, since $\Phi_q(k)=O(q)$. The second part has a consequence that does not mention $q$. The first round is chosen before any answer, so its expected size is the same on all inputs.
 
 \begin{corollary}[No free adaptation]\label{cor:frontier}
-Suppose that an algorithm succeeds with probability at least $0.9$ on every partition and that its expected number of queries is at most $f(k)$ on partitions with $k$ parts, where $f$ is nondecreasing and $n\le f(1)\le n^{4/3}/20$. Then $f(k)\ge c\,\Phi_{f(1)}(k)$ for all $k\ge C f(1)/n$ and an absolute constant $c>0$.
+Suppose that a three-round algorithm succeeds with probability at least $0.9$ on every partition and that its expected number of queries is at most $f(k)$ on partitions with $k$ parts, where $f$ is nondecreasing and $n\le f(1)\le n^{4/3}/20$. Then $f(k)\ge c\,\Phi_{f(1)}(k)$ for all $k\ge C f(1)/n$ and an absolute constant $c>0$.
 \end{corollary}
 
 An algorithm that spends only $\wtO(n)$ queries on constant $k$ must therefore pay about $nk^{3/2}$ for $k\le n^{2/5}$. An algorithm that is content with $n^{4/3}$ queries for small $k$ faces the curve
@@ -67,27 +67,44 @@ An algorithm that spends only $\wtO(n)$ queries on constant $k$ must therefore p
 \]
 The bound $n^{4/3}k^{2/3}$ of the two-round algorithm with known $k$ is thus the right answer only for $k\ge n^{3/5}$, which is where the lower bound of \citet{chakrabarty2026randomized} lives. For smaller $k$ one can do polynomially better. For $k=n^{1/3}$ the saving is a factor $n^{2/9}$.
 
+With two rounds the exchange rate is steeper, and we obtain it without logarithms.
+
+\begin{theorem}[Two rounds]\label{thm:two}
+Let $n\le q\le n^2$. Without knowing $k$, a deterministic two-round algorithm with a first round of at most $2q$ queries always recovers the partition with at most $2q+2\min\{n^2,k^2n^4/q^2\}$ queries. Conversely, there are absolute constants $c,C>0$ such that the following holds for $5\le k\le n$ with $kn^2/q\ge C$. If a two-round algorithm makes at most $q$ queries in its first round and succeeds with probability at least $0.85$ on every partition with at most $k$ parts, then on one of them it makes at least $c\min\{n^2,k^2n^4/q^2\}$ queries with probability at least $1/4$.
+\end{theorem}
+
+Both theorems translate into one number, the factor that is lost against the cost for known $k$. We compare with $g_2(k)=n^{4/3}k^{2/3}$ in two rounds and $g_3(k)=nk$ in three. Up to constants and logarithms, these are the worst-case costs for known $k$, except for very small $k$. For instance, $k=1$ needs no query if it is known. This exception does not matter for the exponents, because the first round has the same size on all inputs and one can start from any constant $k$.
+
+\begin{corollary}[Price of an unknown $k$]\label{cor:price}
+Let $\rho_r$ be the smallest number such that an $r$-round algorithm succeeds with probability at least $0.9$ on every partition and has expected cost at most $\rho_r\,g_r(k)$ on partitions with $k$ parts, for all $1\le k\le n$. Then $\rho_2=\Theta(n^{4/15})$ and $\rho_3=\widetilde\Theta(n^{1/6})$.
+\end{corollary}
+
+For four rounds the factor is logarithmic \citep{chakrabarty2026randomized}. The best compromise is $q=n^{8/5}$ in two rounds and $q=n^{7/6}$ in three. The hardest numbers of parts for it are about $n^{3/5}$ and $\sqrt n$. The proofs are in Section~\ref{sec:two}.
+
 \paragraph{Why rectangles.} After the first round there are two ways to finish. One can split the items into blocks, resolve every block, and then merge the local parts. This is insensitive to the first round. Or one can take a set of representatives, compare each of them with all items in the second round, and compare the remaining items with each other in the third. For the second way we want many centers, so that few items are left. But we must not follow up on all of them, since each follow-up costs $n$ queries. Following up only on one representative per part would be ideal, but recognizing that two centers share a part costs queries as well. We compare $h$ centers with a common set of $q/h$ probes. A center that matches a probe needs no follow-up of its own. More centers leave fewer items for the last round and fewer probes leave more centers unmatched. The best $h$ is $(nkq)^{1/4}$, and a square is never better once $nk>q$. It depends on $k$, so we try all dyadic $h$ at once. Each rectangle then reveals its own completion cost. Unmatched centers are counted directly, and unmatched probes estimate the number of items that the centers miss.
 
 \paragraph{Why three sizes.} In the known hard instance a few items lie in small parts and all others in $k$ large parts. A center with many probes and no match is then almost surely in a small part, and following up on such centers is cheap. In our instance a fraction of about $1/t$ of the items lies in parts that are $t$ times smaller than the largest ones. They also go unmatched until the number of probes is about $kt$, and they outnumber the items in small parts. The algorithm then cannot tell which unmatched centers deserve a follow-up.
 
 \begin{table}[t]
 \centering
-\caption{Pair queries for exact recovery, with a first round of about $n^{4/3}$ queries in the last two rows. Prior lower bounds for unknown $k$ hold for some $k$.}
+\caption{Pair queries for exact recovery with $r$ rounds. For unknown $k$ the first row holds for every first round of $q$ queries, and the rows for $k\le n^{3/5}$ and $k\ge n^{3/5}$ for a first round of about $n^{4/3}$ queries. The prior lower bound for unknown $k$ holds for some $k$.}
 \label{tab:landscape}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
-Knowledge & Rounds & Query bound & Source\\
+Parts & $r$ & Query bound & Source\\
 \midrule
-known $k$ & 2 & $\Theta(n^{4/3}k^{2/3})$ & \citet{black2025learning,chakrabarty2026randomized}\\
+known $k$ & 2 & $\Theta(n^{4/3}k^{2/3})$ & \citet{black2025learning}, \citet{chakrabarty2026randomized}\\
 known $k$ & 3 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
-unknown $k$ & 4 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
-unknown $k$ & 5 & $O(nk)$ & Theorem~\ref{thm:five}\\
-unknown $k$ & 4 & $O(nk+n\log n)$ & Theorem~\ref{thm:four}\\
+\midrule
+unknown $k$ & 2 & $\Theta(q+\min\{n^2,k^2n^4/q^2\})$ & Theorem~\ref{thm:two}\\
 unknown $k$ & 3 & $\Omega(n^{4/3}k^{2/3})$, $O(n^{4/3}k)$ & \citet{chakrabarty2026randomized}\\
 unknown $k\le n^{3/5}$ & 3 & $\widetilde\Theta(n^{4/3}+n^{5/6}k^{3/2})$ & Theorem~\ref{thm:main}\\
 unknown $k\ge n^{3/5}$ & 3 & $\Theta(n^{4/3}k^{2/3})$ & Theorems~\ref{thm:main} and~\ref{thm:profile}\\
+unknown $k$ & 4 & $\widetilde\Theta(nk)$ & \citet{chakrabarty2026randomized}\\
+unknown $k$ & 4 & $O(nk+n\log n)$ & Theorem~\ref{thm:four}\\
+unknown $k$ & 5 & $O(nk)$ & Theorem~\ref{thm:five}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -153,16 +170,7 @@ For $A=1$ we can instead sum costs. For $l<b$, choosing $L=l$ requires rejecting
 We record a property of the high-confidence version for later use. On its good event $z_L$ is bounded and $L\ge b$, so $D(L)^2=O(n^2/L)$ and $n^2/L=O(Q_*)$. Hence the observed number $n^2/L$ is, up to constants, an upper bound for the cost of finishing with $L$ blocks, and it is $O(Q_*)$.
 \end{proof}
 
-\begin{proposition}[Cost of choosing the profile parameter]
-Fix $B\ge1$. A nonadaptive randomized pilot that outputs $l$ with $n^2/l+D(l)^2$ at most $B$ times its minimum with probability $1-\delta$ on every partition needs $\Omega_B(n\log(1/\delta))$ queries in the worst case for $0<\delta\le1/4$ and $\log(1/\delta)=o(n)$. At fixed confidence $3/4$ it needs $\Omega_B(n)$ queries even in expectation.
-\end{proposition}
-\begin{proof}
-Take a large constant integer $a$, form $\lfloor (1-1/a)n/a\rfloor$ disjoint parts of size $a$ uniformly without replacement, and leave the rest singletons. For sufficiently large $n$, $l=\lceil a^{2/3}\rceil$ gives objective at most $17n^2/a^{2/3}$, since at most $2n/a$ items are singletons. Thus a successful choice needs $l\ge a^{2/3}/(17B)$. It also requires $l<a$ when $17B<a^{2/3}$ because $D(a)=n$. Choose two fixed values of $a$ so that the required intervals are disjoint.
-
-Fix the pilot coins and its $q$ queried pairs. As we draw each part, at least $n/a$ vertices remain. Conditional on all earlier choices, the probability the next part contains any queried pair is at most $C_a q/n^2$ by a union bound. For $q\le n^2/(2C_a)$ the probability that every distinct queried pair returns no is therefore at least $\exp(-2C_a q/n)$. On that transcript the output fails for at least one of the two sizes. Averaging the two distributions equally, and using the larger constant, gives failure probability at least $\frac12\exp(-2C q/n)$ for every fixed seed in this range. This proves the worst-case bound by averaging over seeds. If $\E q$ were less than a sufficiently small constant times $n$, Markov's inequality would put at least $3/4$ of the seeds below a threshold where the displayed failure bound exceeds $1/3$, proving the last claim.
-\end{proof}
-
-This lower bound concerns selecting a competitive block count. It does not constrain a recovery algorithm using some other second-round design.
+The pilot size is optimal for the task of choosing a competitive block count (Appendix~\ref{sec:pilotcost}).
 
 \section{Rectangles}\label{sec:rect}
 
@@ -202,7 +210,7 @@ There are $O(\log n)$ values of $h$. By a union bound all these statements and t
 The proof gives more than the theorem. The cost is $\wtO(q)$ plus the smaller of $O(Q_*)$ and the best completion over all shapes, so the algorithm also adapts to the sizes of the parts.
 
 \paragraph{Simulation.}
-Figure~\ref{fig:sim} estimates query costs for $n=10^9$ items and $q=n^{4/3}$. Only the part sizes matter, so the counts can be simulated without storing the items. We compare finishing by blocks after the pilot, a single square sample with $h=\sqrt q$, and the combined rule. The aim is to see when the asymptotic picture sets in, not to tune a practical method. For the simulation we set $\lambda=1$, use $A=4$ with binomial pilot counts and threshold $2A$ instead of the proof's conservative $16A$, and average eight runs. The rectangles use Poisson counts. For blocks we use $n^2/(2L)$ plus half the square of the estimated representative count $\sum_i L(1-e^{-s_i/L})$. The three-scale construction uses $3\lfloor k/3\rfloor$ parts at nominal size $k$. The code is in the supplement. The square sample is the cheapest of the three for every tested $k$ up to $3\cdot10^5$. The combined rule pays for all of its rectangles, which costs a factor of about seven at $k=30$ and less than two from $k=10^4$ on. For $k=10^6$ in the instance of Section~\ref{sec:lower} the square sample is no longer adequate, and the combined rule uses less than half of the queries of either alternative. These examples illustrate the price of extra shapes at moderate sizes and their benefit when many parts have uneven sizes.
+Figure~\ref{fig:sim} estimates query costs for $n=10^9$ items and $q=n^{4/3}$. Only the part sizes matter, so the counts can be simulated without storing the items. We compare finishing by blocks after the pilot, a single square sample with $h=\sqrt q$, and the combined rule. The combined rule samples all shapes and spends about seven times more in the first round than the square sample. So we also include a square sample, resolved by a clique as in \citet{chakrabarty2026randomized}, with the first-round budget of the combined rule. For the simulation we set $\lambda=1$, use $A=4$ with binomial pilot counts and threshold $2A$ instead of the proof's conservative $16A$, and average eight runs. The rectangles use Poisson counts. For blocks we use $n^2/(2L)$ plus half the square of the estimated representative count $\sum_i L(1-e^{-s_i/L})$. The three-scale construction uses $3\lfloor k/3\rfloor$ parts at nominal size $k$. The code is in the supplement. The small square sample is the cheapest for $k\le3\cdot10^4$, and it degrades quickly for large $k$. For $k=10^6$ the combined rule needs less than half of its queries. But with equal budgets the square sample is never more expensive than the combined rule by more than one percent, and for $k=10^6$ it is about three times cheaper. The combined rule therefore has no practical advantage at this size. Its value is the guarantee. It attains the optimal exponent for every $k$ and $q$, while the cost of all shapes is a logarithmic factor that dominates here.
 
 \begin{figure}[t]
 \centering
@@ -267,6 +275,24 @@ for large $n$. If the original algorithm used fewer than $c_2M^2$ queries with p
 The first round is drawn before any answer, so its expected size is at most $f(1)$ on every input. Stop the algorithm if its first round has more than $20f(1)$ queries. The success probability remains at least $0.85$. The theorem with $q=20f(1)$ gives a partition with at most $k$ parts and expected cost at least $\frac c4\Phi_q(k)$.
 \end{proof}
 
+\section{Two rounds}\label{sec:two}
+
+\begin{proof}[Proof of Theorem~\ref{thm:two}]
+\textbf{Upper bound.} Put $\ell=\lceil n^2/q\rceil$ and finish with $\ell$ blocks. By \eqref{eq:blockcost} the first round has at most $q/2+n\le2q$ queries. The second has at most $D(\ell)^2/2\le\min\{n,k\ell\}^2/2$, and $\ell\le2n^2/q$.
+
+\textbf{Lower bound.} Let $c_0=c_2=1/500$, $d=k-3$, $p=\min\{1,c_0dn/q\}$ and $M=np$. Then $M^2$ is at least a constant times $\min\{n^2,k^2n^4/q^2\}$, and $M$ is large if $C$ is large. Every item is independently small with probability $p$ and gets a uniform color in $[d]$. In the base partition small items share a part if they have the same color, and all other items form one more part. Let $R$ be the set of small items. If $\abs R\ge M/2$, choose a uniform pair of items in $R$, remove both from their parts, and let a fair coin decide whether they form two singletons or one part of size two. Otherwise, which has probability at most $e^{-M/8}$, use any fixed input. There are at most $d+3=k$ parts.
+
+We stop the algorithm before it exceeds $c_2M^2$ queries, fix its coins and follow it on the base partition. A small item is bad if a first-round query joins it to a small item of its color. Each query makes two items bad with probability at most $p^2/d$, so the expected number of bad items is at most $2qp^2/d\le2c_0M$. A small item that is not bad has only negative answers in the first round. Given the base partition, a planted item is uniform in $R$, so one of the two is bad with probability at most $8c_0$. The planted pair is among the at most $c_2M^2$ pairs queried on the base partition with probability at most $16c_2$. Outside these events, detaching the two items changes no answer in the first round. The second round then asks the same queries as on the base partition and does not ask the planted pair, so the answers are the same for both values of the coin. The stopped algorithm succeeds with probability at most $\frac12+e^{-M/8}+8c_0+16c_2<0.6$. If the original algorithm used fewer than $c_2M^2$ queries with probability more than $3/4$ on every partition with at most $k$ parts, the stopped one would succeed with probability at least $0.6$.
+\end{proof}
+
+The instance with one large part and $d$ small ones is close to the one that \citet[Claim~A.1]{chakrabarty2026randomized} use to show that estimating $k$ is expensive. The choice $q=n^{4/3}k^{2/3}$ minimizes the bound for a given $k$ and recovers their two-round lower bound for known $k$.
+
+\begin{proof}[Proof of Corollary~\ref{cor:price}]
+\textbf{Two rounds.} Take $q=n^{8/5}$ in Theorem~\ref{thm:two}. The first round is at most $2n^{4/15}g_2(1)$. The ratio of $\min\{n^2,k^2n^{4/5}\}$ to $g_2(k)$ is $\min\{n^{2/3}k^{-2/3},k^{4/3}n^{-8/15}\}$, which is largest at $k=n^{3/5}$ with value $n^{4/15}$. For the converse let $\rho=\max\{\rho_2,1\}$. We may assume $\rho\le n^{1/3}$. The expected first round is at most $\rho n^{4/3}$, since it is the same on all inputs. Stop the algorithm if its first round has more than $q=20\rho n^{4/3}$ queries. It still succeeds with probability at least $0.85$. Theorem~\ref{thm:two} with $k=\lceil\rho n^{1/3}\rceil$ gives an expected cost of at least a constant times $n^2$ on a partition with at most $k$ parts. This cost is at most $\rho n^{4/3}k^{2/3}=O(\rho^{5/3}n^{14/9})$, so $\rho\ge c\,n^{4/15}$.
+
+\textbf{Three rounds.} Take $q=n^{7/6}$ in Theorem~\ref{thm:main}. The ratio of $\Phi_q(k)$ to $nk$ is $\min\{k^{1/2}n^{-1/12},n^{1/3}k^{-1/3}\}$, which is largest at $k=\sqrt n$ with value $n^{1/6}$. For the converse let $\rho=\max\{\rho_3,1\}$ and assume $\rho\le n^{1/3}/20$. Corollary~\ref{cor:frontier} applies with $f(k)=\rho nk$. For $k=\lceil n^{2/5}\rho^{3/5}\rceil$, which exceeds $C\rho$ for large $n$, it gives $\rho nk\ge c\,\Phi_{\rho n}(k)$. Both terms of $\Phi_{\rho n}(k)/(nk)$ are of order $(n/\rho)^{1/5}$, so $\rho\ge c'n^{1/6}$.
+\end{proof}
+
 \section{Four rounds}
 
 An extra round changes which quantity the pilot should predict. It is no longer the shape of the first sample but the mass of the parts that a sample misses. Appendix~\ref{sec:four} gives a pilot that measures this mass without learning the sample partition.
@@ -307,7 +333,7 @@ recover more than one pair relation per response and have different
 nonadaptive limits.
 
 The direct predecessor is \citet{chakrabarty2026randomized}. Their three-round scheme for known $k$ resolves a square sample, follows up on its parts, and finishes with a clique. Used with a fixed sample size it corresponds to our smallest $h$. Their lower bound uses two sizes of parts and a planted pair. Appendix~\ref{sec:completionlower} gives a coupling proof for two sizes. It needs a first round of at most about $k^{5/3}n^{1/3}$ queries, which allows the balanced budget $n^{4/3}$ only for $k\ge n^{3/5}$.
-Our three-round algorithm replaces estimation of $k$ by tests of the completion cost. In four rounds the missing-mass test reduces the high-confidence logarithmic overhead. In five rounds a preliminary clique removes the overhead entirely. All procedures require exact answers. For three rounds it remains open whether the logarithmic factors in the first two regimes can be removed. It also remains open whether the additive $n\log n$ term in the four-round expected cost can be removed.
+Our three-round algorithm replaces estimation of $k$ by tests of the completion cost. In four rounds the missing-mass test reduces the high-confidence logarithmic overhead. In five rounds a preliminary clique removes the overhead entirely. If instead every answer is wrong independently with probability $\eta<1/2$, also when a query is repeated, then asking each query $O(\log(n)/(1-2\eta)^2)$ times in the same round and taking the majority keeps all upper bounds up to this factor with probability at least $1-1/n$. The lower bounds remain valid, since such answers can be simulated from exact ones. Persistent errors are a different problem. For three rounds it remains open whether the logarithmic factors in the first two regimes can be removed. It also remains open whether the additive $n\log n$ term in the four-round expected cost can be removed.
 \bibliography{references}
 \bibliographystyle{iclr2027_conference}
 
@@ -364,6 +390,19 @@ except with probability at most $2e^{-u}$. If $D\le u$, then $r^2=O(\min\{nu^2,u
 
 This proves the claimed tail bound. Sampling affects only cost. Every remaining pair can be queried directly and no pair needs to be queried twice. Thus even the exceptional event contributes at most $O(n^2e^{-u})=O(n)$ to expected cost.
 \end{proof}
+
+\section{The cost of choosing a block count}\label{sec:pilotcost}
+
+\begin{proposition}[Cost of choosing the profile parameter]\label{prop:pilot}
+Fix $B\ge1$. A nonadaptive randomized pilot that outputs $l$ with $n^2/l+D(l)^2$ at most $B$ times its minimum with probability $1-\delta$ on every partition needs $\Omega_B(n\log(1/\delta))$ queries in the worst case for $0<\delta\le1/4$ and $\log(1/\delta)=o(n)$. At fixed confidence $3/4$ it needs $\Omega_B(n)$ queries even in expectation.
+\end{proposition}
+\begin{proof}
+Take a large constant integer $a$, form $\lfloor (1-1/a)n/a\rfloor$ disjoint parts of size $a$ uniformly without replacement, and leave the rest singletons. For sufficiently large $n$, $l=\lceil a^{2/3}\rceil$ gives objective at most $17n^2/a^{2/3}$, since at most $2n/a$ items are singletons. Thus a successful choice needs $l\ge a^{2/3}/(17B)$. It also requires $l<a$ when $17B<a^{2/3}$ because $D(a)=n$. Choose two fixed values of $a$ so that the required intervals are disjoint.
+
+Fix the pilot coins and its $q$ queried pairs. As we draw each part, at least $n/a$ vertices remain. Conditional on all earlier choices, the probability the next part contains any queried pair is at most $C_a q/n^2$ by a union bound. For $q\le n^2/(2C_a)$ the probability that every distinct queried pair returns no is therefore at least $\exp(-2C_a q/n)$. On that transcript the output fails for at least one of the two sizes. Averaging the two distributions equally, and using the larger constant, gives failure probability at least $\frac12\exp(-2C q/n)$ for every fixed seed in this range. This proves the worst-case bound by averaging over seeds. If $\E q$ were less than a sufficiently small constant times $n$, Markov's inequality would put at least $3/4$ of the seeds below a threshold where the displayed failure bound exceeds $1/3$, proving the last claim.
+\end{proof}
+
+This lower bound concerns selecting a competitive block count. It does not constrain a recovery algorithm using some other second-round design.
 
 \section{A pilot versus completion lower bound}\label{sec:completionlower}
 
